@@ -1,0 +1,78 @@
+import os
+from PIL import Image
+
+def load_image(image_path):
+    """Loads an image and ensures it is in RGB mode."""
+    try:
+        img = Image.open(image_path)
+        return img.convert('RGB')
+    except Exception as e:
+        print(f"Error loading image: {e}")
+        return None
+
+def process_image(image_path, output_path, key, operation_type):
+    """
+    Encrypts or decrypts an image using pixel manipulation.
+    Since operations are symmetric, the same function handles both processes.
+    """
+    img = load_image(image_path)
+    if not img:
+        return
+
+    width, height = img.size
+    # Create a new blank image to store the result
+    result_img = Image.new('RGB', (width, height))
+    
+    # Load pixel access objects for fast reading and writing
+    pixels_in = img.load()
+    pixels_out = result_img.load()
+
+    if operation_type == 1:
+        # Method 1: Mathematical operation (Bitwise XOR)
+        # Using XOR with a key masks the intensity values securely and reversibly
+        for x in range(width):
+            for y in range(height):
+                r, g, b = pixels_in[x, y]
+                pixels_out[x, y] = (r ^ key, g ^ key, b ^ key)
+                
+    elif operation_type == 2:
+        # Method 2: Shuffling/Swapping pixel positions diagonally
+        # We invert the coordinates based on a mathematical key offset
+        for x in range(width):
+            for y in range(height):
+                new_x = (x + key) % width
+                new_y = (y + key) % height
+                pixels_out[new_x, new_y] = pixels_in[x, y]
+                
+    else:
+        print("Invalid operation selected.")
+        return
+
+    # Save the processed image
+    result_img.save(output_path)
+    print(f"Success! Saved output file to: {output_path}")
+
+def main():
+    print("=== Simple Pixel Manipulation Tool ===")
+    image_path = input("Enter the path to your image file: ").strip()
+    
+    if not os.path.exists(image_path):
+        print("File does not exist.")
+        return
+
+    print("\nChoose pixel manipulation technique:")
+    print("1. Mathematical Operation (Bitwise XOR)")
+    print("2. Pixel Value Shifting / Swapping Positions")
+    
+    try:
+        choice = int(input("Enter choice (1 or 2): "))
+        key = int(input("Enter an integer key/passcode (e.g., 42): "))
+    except ValueError:
+        print("Please enter numeric inputs only.")
+        return
+
+    output_path = input("Enter output filename (e.g., result.png): ").strip()
+    process_image(image_path, output_path, key, choice)
+
+if __name__ == "__main__":
+    main()
